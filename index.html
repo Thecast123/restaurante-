@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RestoApp - Sistema de Restaurante</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; color: #333; overflow-x: hidden; }
+        .login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; }
+        .login-box { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); text-align: center; max-width: 400px; width: 90%; }
+        .login-box h1 { color: #667eea; margin-bottom: 10px; font-size: 2em; }
+        .login-box p { color: #666; margin-bottom: 30px; }
+        .role-selector { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
+        .role-btn { padding: 12px 24px; border: 2px solid #667eea; background: white; color: #667eea; border-radius: 10px; cursor: pointer; font-weight: bold; transition: all 0.3s; }
+        .role-btn:hover, .role-btn.active { background: #667eea; color: white; }
+        .pin-input { width: 100%; padding: 15px; font-size: 1.5em; text-align: center; border: 2px solid #ddd; border-radius: 10px; margin-bottom: 20px; letter-spacing: 10px; }
+        .login-btn { width: 100%; padding: 15px; background: #667eea; color: white; border: none; border-radius: 10px; font-size: 1.1em; cursor: pointer; font-weight: bold; }
+        .login-btn:hover { background: #5568d3; }
+        .app-container { display: none; min-height: 100vh; }
+        .header { background: #667eea; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .header h2 { font-size: 1.3em; }
+        .header-info { display: flex; align-items: center; gap: 15px; }
+        .notification-bell { position: relative; font-size: 1.5em; cursor: pointer; }
+        .notification-count { position: absolute; top: -5px; right: -5px; background: #ff4757; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 0.6em; font-weight: bold; }
+        .logout-btn { background: rgba(255,255,255,0.2); border: 1px solid white; color: white; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+        .tab-nav { display: flex; background: white; border-bottom: 1px solid #ddd; overflow-x: auto; }
+        .tab-btn { flex: 1; padding: 15px; background: none; border: none; cursor: pointer; font-weight: bold; color: #666; border-bottom: 3px solid transparent; white-space: nowrap; min-width: 100px; }
+        .tab-btn.active { color: #667eea; border-bottom-color: #667eea; }
+        .tab-content { display: none; padding: 20px; max-width: 1200px; margin: 0 auto; }
+        .tab-content.active { display: block; }
+        .tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .table-card { background: white; border-radius: 15px; padding: 20px; text-align: center; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.1); transition: transform 0.2s; border: 3px solid transparent; }
+        .table-card:hover { transform: translateY(-5px); }
+        .table-card.occupied { border-color: #ff4757; background: #ffe0e0; }
+        .table-card.ready { border-color: #2ed573; background: #e0ffe5; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .table-number { font-size: 2em; font-weight: bold; color: #667eea; }
+        .table-status { font-size: 0.8em; color: #666; margin-top: 5px; }
+        .menu-categories { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 20px; padding-bottom: 10px; }
+        .category-btn { padding: 10px 20px; background: white; border: 2px solid #667eea; color: #667eea; border-radius: 25px; cursor: pointer; white-space: nowrap; font-weight: bold; }
+        .category-btn.active { background: #667eea; color: white; }
+        .menu-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 15px; }
+        .menu-item { background: white; border-radius: 15px; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); cursor: pointer; transition: transform 0.2s; }
+        .menu-item:hover { transform: translateY(-3px); box-shadow: 0 5px 20px rgba(0,0,0,0.15); }
+        .menu-item-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px; }
+        .menu-item-name { font-weight: bold; font-size: 1.1em; }
+        .menu-item-price { color: #667eea; font-weight: bold; font-size: 1.2em; }
+        .menu-item-desc { color: #666; font-size: 0.9em; margin-bottom: 10px; }
+        .modifiers { display: flex; flex-wrap: wrap; gap: 5px; }
+        .modifier-tag { background: #f0f0f0; padding: 4px 10px; border-radius: 15px; font-size: 0.8em; color: #555; }
+        .order-panel { background: white; border-radius: 15px; padding: 20px; margin-top: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .order-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
+        .order-item-info { flex: 1; }
+        .order-item-name { font-weight: bold; }
+        .order-item-modifiers { font-size: 0.85em; color: #666; }
+        .order-item-controls { display: flex; align-items: center; gap: 10px; }
+        .qty-btn { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #ddd; background: white; cursor: pointer; font-weight: bold; }
+        .order-total { font-size: 1.5em; font-weight: bold; color: #667eea; text-align: right; margin-top: 15px; padding-top: 15px; border-top: 2px solid #eee; }
+        .send-order-btn { width: 100%; padding: 15px; background: #2ed573; color: white; border: none; border-radius: 10px; font-size: 1.1em; font-weight: bold; cursor: pointer; margin-top: 15px; }
+        .send-order-btn:hover { background: #26b965; }
+        .kds-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; }
+        .kds-card { background: white; border-radius: 15px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-left: 5px solid #ffa502; transition: all 0.3s; }
+        .kds-card.urgent { border-left-color: #ff4757; animation: urgentPulse 1s infinite; }
+        .kds-card.ready { border-left-color: #2ed573; }
+        @keyframes urgentPulse { 0%, 100% { box-shadow: 0 2px 10px rgba(0,0,0,0.1); } 50% { box-shadow: 0 5px 30px rgba(255, 71, 87, 0.4); } }
+        .kds-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .kds-table { font-size: 1.5em; font-weight: bold; color: #667eea; }
+        .kds-time { background: #ffe0e0; color: #ff4757; padding: 5px 10px; border-radius: 20px; font-weight: bold; font-size: 0.9em; }
+        .kds-items { margin-bottom: 15px; }
+        .kds-item { padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+        .kds-item-name { font-weight: bold; }
+        .kds-item-mods { font-size: 0.85em; color: #666; margin-left: 15px; }
+        .kds-actions { display: flex; gap: 10px; }
+        .kds-btn { flex: 1; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: all 0.2s; }
+        .kds-btn-start { background: #ffa502; color: white; }
+        .kds-btn-ready { background: #2ed573; color: white; }
+        .kds-btn:hover { transform: scale(1.05); }
+        .alert-sound { position: fixed; bottom: 20px; right: 20px; background: #ff4757; color: white; padding: 15px 25px; border-radius: 10px; display: none; align-items: center; gap: 10px; box-shadow: 0 5px 20px rgba(0,0,0,0.3); z-index: 1000; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { transform: translateX(400px); } to { transform: translateX(0); } }
+        .alert-sound.show { display: flex; }
+        .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .stat-card { background: white; border-radius: 15px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); text-align: center; }
+        .stat-value { font-size: 2.5em; font-weight: bold; color: #667eea; }
+        .stat-label { color: #666; margin-top: 5px; }
+        .admin-section { background: white; border-radius: 15px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .admin-section h3 { margin-bottom: 20px; color: #333; display: flex; justify-content: space-between; align-items: center; }
+        .add-btn { background: #667eea; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th, .data-table td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        .data-table th { background: #f8f9fa; font-weight: bold; color: #555; }
+        .data-table tr:hover { background: #f8f9fa; }
+        .action-btn { padding: 6px 12px; border: none; border-radius: 5px; cursor: pointer; margin-right: 5px; font-size: 0.9em; }
+        .edit-btn { background: #ffa502; color: white; }
+        .delete-btn { background: #ff4757; color: white; }
+        .toggle-btn { background: #2ed573; color: white; }
+        .toggle-btn.inactive { background: #747d8c; }
+        .form-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .form-modal.show { display: flex; }
+        .form-box { background: white; padding: 30px; border-radius: 15px; max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto; }
+        .form-box h3 { margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 1em; }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .form-actions { display: flex; gap: 10px; margin-top: 20px; }
+        .form-actions button { flex: 1; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .save-btn { background: #2ed573; color: white; }
+        .cancel-btn { background: #747d8c; color: white; }
+        .modifiers-manager { margin-top: 10px; }
+        .modifier-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+        .modifier-row input { flex: 1; }
+        .add-modifier-btn { background: #667eea; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-top: 10px; }
+        .notification-panel { position: fixed; top: 60px; right: 20px; background: white; border-radius: 15px; box-shadow: 0 5px 30px rgba(0,0,0,0.2); width: 350px; max-height: 500px; overflow-y: auto; display: none; z-index: 99; }
+        .notification-panel.show { display: block; }
+        .notification-header { padding: 15px; border-bottom: 1px solid #eee; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+        .notification-item { padding: 15px; border-bottom: 1px solid #f0f0f0; cursor: pointer; transition: background 0.2s; }
+        .notification-item:hover { background: #f8f9fa; }
+        .notification-item.unread { border-left: 3px solid #667eea; }
+        .notification-time { font-size: 0.8em; color: #999; margin-top: 5px; }
+        .hidden { display: none !important; }
+        @media (max-width: 768px) {
+            .tables-grid { grid-template-columns: repeat(3, 1fr); }
+            .menu-items { grid-template-columns: 1fr; }
+            .kds-container { grid-template-columns: 1fr; }
+            .admin-stats { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div class="login-screen" id="loginScreen">
+    <div class="login-box">
+        <h1>🍽️ RestoApp</h1>
+        <p>Sistema de Gestión de Restaurante</p>
+        <div class="role-selector">
+            <button class="role-btn active" data-role="mesero">👨‍🍳 Mesero</button>
+            <button class="role-btn" data-role="cocina">🔥 Cocina</button>
+            <button class="role-btn" data-role="admin">⚙️ Admin</button>
+        </div>
+        <input type="password" class="pin-input" id="pinInput" placeholder="••••" maxlength="4">
+        <button class="login-btn" onclick="login()">Ingresar</button>
+        <p style="margin-top: 20px; font-size: 0.9em; color: #999;">
+            PINs de prueba:<br>
+            Mesero: <strong>1001</strong> | Cocina: <strong>2001</strong> | Admin: <strong>0001</strong>
+        </p>
+    </div>
+</div>
+
+<!-- APP CONTAINER -->
+<div class="app-container" id="appContainer">
+    <div class="header">
+        <h2 id="headerTitle">RestoApp</h2>
+        <div class="header-info">
+            <div class="notification-bell" onclick="toggleNotifications()">
+                🔔
+                <span class="notification-count" id="notifCount">0</span>
+            </div>
+            <span id="userName">Usuario</span>
+            <button class="logout-btn" onclick="logout()">Salir</button>
+        </div>
+    </div>
+    <div class="notification-panel" id="notificationPanel">
+        <div class="notification-header">
+            <span>Notificaciones</span>
+            <button onclick="clearNotifications()" style="background:none;border:none;cursor:pointer;">✕</button>
+        </div>
+        <div id="notificationList"></div>
+    </div>
+
+    <!-- MESERO VIEW -->
+    <div id="meseroView" class="role-view">
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="showTab('mesas')">🪑 Mesas</button>
+            <button class="tab-btn" onclick="showTab('menu')">📋 Menú</button>
+            <button class="tab-btn" onclick="showTab('pedidos')">📦 Pedidos Activos</button>
+        </div>
+        <div id="tab-mesas" class="tab-content active">
+            <h3 style="margin-bottom: 15px;">Selecciona una Mesa</h3>
+            <div class="tables-grid" id="tablesGrid"></div>
+        </div>
+        <div id="tab-menu" class="tab-content">
+            <h3 style="margin-bottom: 15px;">Mesa <span id="selectedTableNum">-</span></h3>
+            <div class="menu-categories" id="menuCategories"></div>
+            <div class="menu-items" id="menuItems"></div>
+            <div class="order-panel" id="orderPanel" style="display:none;">
+                <h4>📝 Pedido Actual</h4>
+                <div id="orderItems"></div>
+                <div class="order-total">Total: $<span id="orderTotal">0.00</span></div>
+                <button class="send-order-btn" onclick="sendOrder()">📤 Enviar a Cocina</button>
+            </div>
+        </div>
+        <div id="tab-pedidos" class="tab-content">
+            <h3 style="margin-bottom: 15px;">Pedidos Activos</h3>
+            <div id="activeOrdersList"></div>
+        </div>
+    </div>
+
+    <!-- COCINA VIEW -->
+    <div id="cocinaView" class="role-view hidden">
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="showTabCocina('pendientes')">⏳ Pendientes</button>
+            <button class="tab-btn" onclick="showTabCocina('preparando')">👨‍🍳 Preparando</button>
+            <button class="tab-btn" onclick="showTabCocina('listos')">✅ Listos</button>
+        </div>
+        <div id="tab-pendientes" class="tab-content active">
+            <div class="kds-container" id="kdsPendientes"></div>
+        </div>
+        <div id="tab-preparando" class="tab-content">
+            <div class="kds-container" id="kdsPreparando"></div>
+        </div>
+        <div id="tab-listos" class="tab-content">
+            <div class="kds-container" id="kdsListos"></div>
+        </div>
+    </div>
+
+    <!-- ADMIN VIEW -->
+    <div id="adminView" class="role-view hidden">
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="showTabAdmin('dashboard')">📊 Dashboard</button>
+            <button class="tab-btn" onclick="showTabAdmin('menu')">🍽️ Menú</button>
+            <button class="tab-btn" onclick="showTabAdmin('personal')">👥 Personal</button>
+            <button class="tab-btn" onclick="showTabAdmin('reportes')">📈 Reportes</button>
+        </div>
+        <div id="tab-admin-dashboard" class="tab-content active">
+            <div class="admin-stats" id="adminStats"></div>
+            <div class="admin-section">
+                <h3>📦 Pedidos del Día</h3>
+                <div id="adminOrdersToday"></div>
+            </div>
+        </div>
+        <div id="tab-admin-menu" class="tab-content">
+            <div class="admin-section">
+                <h3>🍽️ Gestión de Menú <button class="add-btn" onclick="openMenuModal()">+ Agregar Platillo</button></h3>
+                <table class="data-table">
+                    <thead><tr><th>Nombre</th><th>Categoría</th><th>Precio</th><th>Estado</th><th>Acciones</th></tr></thead>
+                    <tbody id="adminMenuTable"></tbody>
+                </table>
+            </div>
+        </div>
+        <div id="tab-admin-personal" class="tab-content">
+            <div class="admin-section">
+                <h3>👥 Gestión de Personal <button class="add-btn" onclick="openStaffModal()">+ Agregar Empleado</button></h3>
+                <table class="data-table">
+                    <thead><tr><th>Nombre</th><th>Rol</th><th>PIN</th><th>Estado</th><th>Acciones</th></tr></thead>
+                    <tbody id="adminStaffTable"></tbody>
+                </table>
+            </div>
+        </div>
+        <div id="tab-admin-reportes" class="tab-content">
+            <div class="admin-section">
+                <h3>📈 Reportes de Ventas</h3>
+                <div id="adminReports"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL MENU ITEM -->
+<div class="form-modal" id="menuModal">
+    <div class="form-box">
+        <h3 id="menuModalTitle">Agregar Platillo</h3>
+        <div class="form-group"><label>Nombre</label><input type="text" id="menuItemName" placeholder="Ej: Hamburguesa Clásica"></div>
+        <div class="form-group"><label>Descripción</label><textarea id="menuItemDesc" placeholder="Descripción del platillo..."></textarea></div>
+        <div class="form-group"><label>Precio ($)</label><input type="number" id="menuItemPrice" placeholder="0.00" step="0.01"></div>
+        <div class="form-group">
+            <label>Categoría</label>
+            <select id="menuItemCategory"><option value="Entradas">Entradas</option><option value="Platos Fuertes">Platos Fuertes</option><option value="Bebidas">Bebidas</option><option value="Postres">Postres</option></select>
+        </div>
+        <div class="form-group">
+            <label>Modificadores (opcional)</label>
+            <div class="modifiers-manager" id="modifiersManager">
+                <div class="modifier-row"><input type="text" placeholder="Nombre modificador" class="mod-name"><input type="number" placeholder="+$" class="mod-price" step="0.01" style="width:80px;"></div>
+            </div>
+            <button class="add-modifier-btn" onclick="addModifierRow()">+ Agregar otro</button>
+        </div>
+        <div class="form-actions"><button class="save-btn" onclick="saveMenuItem()">Guardar</button><button class="cancel-btn" onclick="closeModal('menuModal')">Cancelar</button></div>
+    </div>
+</div>
+
+<!-- MODAL STAFF -->
+<div class="form-modal" id="staffModal">
+    <div class="form-box">
+        <h3 id="staffModalTitle">Agregar Empleado</h3>
+        <div class="form-group"><label>Nombre</label><input type="text" id="staffName" placeholder="Nombre completo"></div>
+        <div class="form-group">
+            <label>Rol</label>
+            <select id="staffRole"><option value="mesero">Mesero</option><option value="cocina">Cocina</option><option value="admin">Administrador</option></select>
+        </div>
+        <div class="form-group"><label>PIN (4 dígitos)</label><input type="text" id="staffPin" placeholder="0000" maxlength="4"></div>
+        <div class="form-actions"><button class="save-btn" onclick="saveStaff()">Guardar</button><button class="cancel-btn" onclick="closeModal('staffModal')">Cancelar</button></div>
+    </div>
+</div>
+
+<!-- ALERT SOUND -->
+<div class="alert-sound" id="alertSound">
+    <span style="font-size: 2em;">🔔</span>
+    <div><strong>¡Nuevo Pedido!</strong><div id="alertMessage">Mesa 1 - Hamburguesa</div></div>
+</div>
+
+<script>
+// ==================== DATA ====================
+let currentUser = null;
+let currentRole = 'mesero';
+let selectedTable = null;
+let currentOrder = [];
+let editingItemId = null;
+let editingStaffId = null;
+
+const tables = Array.from({length: 12}, (_, i) => ({ id: i + 1, status: 'free', order: null }));
+
+let menuItems = [
+    { id: 1, name: 'Ensalada César', desc: 'Lechuga romana, crutones, parmesano, aderezo césar', price: 8.99, category: 'Entradas', available: true, modifiers: [] },
+    { id: 2, name: 'Nachos Supreme', desc: 'Totopos, queso, jalapeños, guacamole, sour cream', price: 10.99, category: 'Entradas', available: true, modifiers: [{name: 'Extra Queso', price: 1.50}, {name: 'Carne', price: 2.00}] },
+    { id: 3, name: 'Hamburguesa Clásica', desc: 'Carne 200g, lechuga, tomate, cebolla, papas fritas', price: 12.99, category: 'Platos Fuertes', available: true, modifiers: [{name: 'Queso Extra', price: 1.00}, {name: 'Tocino', price: 2.00}, {name: 'Huevo', price: 1.50}] },
+    { id: 4, name: 'Pollo a la Parrilla', desc: 'Pechuga grillada, vegetales asados, arroz', price: 14.99, category: 'Platos Fuertes', available: true, modifiers: [{name: 'Extra Pollo', price: 3.00}] },
+    { id: 5, name: 'Pasta Alfredo', desc: 'Fettuccine en salsa alfredo con pollo', price: 13.99, category: 'Platos Fuertes', available: true, modifiers: [{name: 'Champiñones', price: 1.00}] },
+    { id: 6, name: 'Refresco', desc: 'Coca, Sprite, Fanta, Sidral - 500ml', price: 2.99, category: 'Bebidas', available: true, modifiers: [] },
+    { id: 7, name: 'Agua Natural', desc: 'Agua embotellada 600ml', price: 1.99, category: 'Bebidas', available: true, modifiers: [] },
+    { id: 8, name: 'Cerveza', desc: 'Cerveza artesanal de la casa', price: 4.99, category: 'Bebidas', available: true, modifiers: [] },
+    { id: 9, name: 'Pastel de Chocolate', desc: 'Pastel húmedo con ganache de chocolate', price: 6.99, category: 'Postres', available: true, modifiers: [{name: 'Helado', price: 1.50}] },
+    { id: 10, name: 'Helado', desc: '3 bolas - Vainilla, chocolate o fresa', price: 4.99, category: 'Postres', available: true, modifiers: [{name: 'Chispas', price: 0.50}, {name: 'Salsa', price: 0.50}] }
+];
+
+let staff = [
+    { id: 1, name: 'Administrador', role: 'admin', pin: '0001', active: true },
+    { id: 2, name: 'Carlos Méndez', role: 'mesero', pin: '1001', active: true },
+    { id: 3, name: 'Ana García', role: 'mesero', pin: '1002', active: true },
+    { id: 4, name: 'Luis Torres', role: 'mesero', pin: '1003', active: true },
+    { id: 5, name: 'María López', role: 'mesero', pin: '1004', active: true },
+    { id: 6, name: 'Pedro Sánchez', role: 'mesero', pin: '1005', active: true },
+    { id: 7, name: 'Diana Ruiz', role: 'mesero', pin: '1006', active: true },
+    { id: 8, name: 'Roberto Díaz', role: 'cocina', pin: '2001', active: true }
+];
+
+let orders = [];
+let notifications = [];
+let orderIdCounter = 1;
+
+// ==================== LOGIN ====================
+document.querySelectorAll('.role-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        currentRole = this.dataset.role;
+    });
+});
+
+function login() {
+    const pin = document.getElementById('pinInput').value;
+    const user = staff.find(s => s.pin === pin && s.role === currentRole && s.active);
+    if (user) {
+        currentUser = user;
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('appContainer').style.display = 'block';
+        document.getElementById('userName').textContent = user.name;
+        if (currentRole === 'mesero') {
+            document.getElementById('meseroView').classList.remove('hidden');
+            document.getElementById('cocinaView').classList.add('hidden');
+            document.getElementById('adminView').classList.add('hidden');
+            document.getElementById('headerTitle').textContent = '🍽️ Mesero - RestoApp';
+            renderTables(); renderMenuCategories(); renderMenuItems('Entradas');
+        } else if (currentRole === 'cocina') {
+            document.getElementById('meseroView').classList.add('hidden');
+            document.getElementById('cocinaView').classList.remove('hidden');
+            document.getElementById('adminView').classList.add('hidden');
+            document.getElementById('headerTitle').textContent = '🔥 Cocina - RestoApp';
+            renderKDS();
+        } else if (currentRole === 'admin') {
+            document.getElementById('meseroView').classList.add('hidden');
+            document.getElementById('cocinaView').classList.add('hidden');
+            document.getElementById('adminView').classList.remove('hidden');
+            document.getElementById('headerTitle').textContent = '⚙️ Admin - RestoApp';
+            renderAdminDashboard(); renderAdminMenu(); renderAdminStaff(); renderAdminReports();
+        }
+    } else {
+        alert('PIN incorrecto o rol no coincide');
+    }
+}
+
+function logout() {
+    currentUser = null; currentRole = 'mesero'; selectedTable = null; currentOrder = [];
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('appContainer').style.display = 'none';
+    document.getElementById('pinInput').value = '';
+}
+
+// ==================== MESERO ====================
+function renderTables() {
+    const grid = document.getElementById('tablesGrid');
+    grid.innerHTML = tables.map(t => `
+        <div class="table-card ${t.status}" onclick="selectTable(${t.id})">
+            <div class="table-number">${t.id}</div>
+            <div class="table-status">${t.status === 'free' ? '🟢 Libre' : t.status === 'occupied' ? '🔴 Ocupada' : '🟢 Pedido Listo'}</div>
+        </div>
+    `).join('');
+}
+
+function selectTable(tableId) {
+    selectedTable = tableId;
+    const table = tables.find(t => t.id === tableId);
+    if (table.status === 'ready') {
+        table.status = 'free'; table.order = null;
+        renderTables();
+        addNotification('Pedido entregado', `Mesa ${tableId} marcada como libre`, 'system');
+        return;
+    }
+    document.getElementById('selectedTableNum').textContent = tableId;
+    showTab('menu');
+    if (table.order) { currentOrder = [...table.order.items]; } else { currentOrder = []; }
+    renderOrder();
+}
+
+function renderMenuCategories() {
+    const categories = [...new Set(menuItems.filter(m => m.available).map(m => m.category))];
+    const container = document.getElementById('menuCategories');
+    container.innerHTML = categories.map((cat, i) => `<button class="category-btn ${i === 0 ? 'active' : ''}" onclick="renderMenuItems('${cat}', this)">${cat}</button>`).join('');
+}
+
+function renderMenuItems(category, btn = null) {
+    if (btn) { document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+    const items = menuItems.filter(m => m.category === category && m.available);
+    const container = document.getElementById('menuItems');
+    container.innerHTML = items.map(item => `
+        <div class="menu-item" onclick="addToOrder(${item.id})">
+            <div class="menu-item-header"><div class="menu-item-name">${item.name}</div><div class="menu-item-price">$${item.price.toFixed(2)}</div></div>
+            <div class="menu-item-desc">${item.desc}</div>
+            ${item.modifiers.length ? `<div class="modifiers">${item.modifiers.map(m => `<span class="modifier-tag">+${m.name} ($${m.price.toFixed(2)})</span>`).join('')}</div>` : ''}
+        </div>
+    `).join('');
+}
+
+function addToOrder(itemId) {
+    if (!selectedTable) { alert('Selecciona una mesa primero'); showTab('mesas'); return; }
+    const item = menuItems.find(m => m.id === itemId);
+    const existing = currentOrder.find(o => o.itemId === itemId && !o.modifiers.length);
+    if (existing && !item.modifiers.length) { existing.qty++; }
+    else { currentOrder.push({ itemId: item.id, name: item.name, price: item.price, qty: 1, modifiers: [] }); }
+    renderOrder();
+}
+
+function renderOrder() {
+    const container = document.getElementById('orderItems');
+    const panel = document.getElementById('orderPanel');
+    if (currentOrder.length === 0) { panel.style.display = 'none'; return; }
+    panel.style.display = 'block';
+    let total = 0;
+    container.innerHTML = currentOrder.map((item, idx) => {
+        const itemTotal = (item.price + item.modifiers.reduce((s, m) => s + m.price, 0)) * item.qty;
+        total += itemTotal;
+        return `
+            <div class="order-item">
+                <div class="order-item-info">
+                    <div class="order-item-name">${item.qty}x ${item.name}</div>
+                    ${item.modifiers.length ? `<div class="order-item-modifiers">${item.modifiers.map(m => `+${m.name} ($${m.price.toFixed(2)})`).join(', ')}</div>` : ''}
+                </div>
+                <div class="order-item-controls">
+                    <button class="qty-btn" onclick="changeQty(${idx}, -1)">-</button>
+                    <span>${item.qty}</span>
+                    <button class="qty-btn" onclick="changeQty(${idx}, 1)">+</button>
+                    <span style="font-weight:bold;">$${itemTotal.toFixed(2)}</span>
+                </div>
+            </div>
+        `;
+    }).join('');
+    document.getElementById('orderTotal').textContent = total.toFixed(2);
+}
+
+function changeQty(idx, delta) {
+    currentOrder[idx].qty += delta;
+    if (currentOrder[idx].qty <= 0) { currentOrder.splice(idx, 1); }
+    renderOrder();
+}
+
+function sendOrder() {
+    if (!selectedTable || currentOrder.length === 0) return;
+    const order = { id: orderIdCounter++, tableId: selectedTable, items: [...currentOrder], status: 'pending', time: new Date(), mesero: currentUser.name };
+    orders.push(order);
+    tables.find(t => t.id === selectedTable).status = 'occupied';
+    tables.find(t => t.id === selectedTable).order = order;
+    currentOrder = []; renderOrder(); renderTables();
+    addNotification('Nuevo pedido', `Mesa ${selectedTable} - ${order.items.length} items`, 'order');
+    showAlertSound(`Mesa ${selectedTable} - ${order.items[0].name}`);
+    showTab('mesas');
+    selectedTable = null;
+}
+
+function showTab(tabName) {
+    document.querySelectorAll('#meseroView .tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('#meseroView .tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    event.target.classList.add('active');
+    if (tabName === 'pedidos') { renderActiveOrders(); }
+}
+
+function renderActiveOrders() {
+    const container = document.getElementById('activeOrdersList');
+    const activeOrders = orders.filter(o => o.status !== 'delivered');
+    if (activeOrders.length === 0) { container.innerHTML = '<p style="text-align:center;color:#999;padding:40px;">No hay pedidos activos</p>'; return; }
+    container.innerHTML = activeOrders.map(o => `
+        <div class="order-panel" style="margin-bottom:15px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <strong>Mesa ${o.tableId}</strong>
+                <span style="color:${o.status === 'ready' ? '#2ed573' : o.status === 'preparing' ? '#ffa502' : '#667eea'};">
+                    ${o.status === 'pending' ? '⏳ En espera' : o.status === 'preparing' ? '👨‍🍳 Preparando' : '✅ Listo para entregar'}
+                </span>
+            </div>
+            ${o.items.map(i => `<div style="padding:5px 0;border-bottom:1px solid #f0f0f0;">${i.qty}x ${i.name}</div>`).join('')}
+            ${o.status === 'ready' ? `<button class="send-order-btn" style="margin-top:10px;background:#667eea;" onclick="deliverOrder(${o.id})">✋ Marcar como Entregado</button>` : ''}
+        </div>
+    `).join('');
+}
+
+function deliverOrder(orderId) {
+    const order = orders.find(o => o.id === orderId);
+    if (order) {
+        order.status = 'delivered';
+        const table = tables.find(t => t.id === order.tableId);
+        table.status = 'ready';
+        renderActiveOrders(); renderTables();
+        addNotification('Pedido entregado', `Mesa ${order.tableId} lista`, 'system');
+    }
+}
+
+// ==================== COCINA ====================
+function showTabCocina(tabName) {
+    document.querySelectorAll('#cocinaView .tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('#cocinaView .tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    event.target.classList.add('active');
+    renderKDS();
+}
+
+function renderKDS() {
+    const pending = orders.filter(o => o.status === 'pending');
+    const preparing = orders.filter(o => o.status === 'preparing');
+    const ready = orders.filter(o => o.status === 'ready');
+    renderKDSCards('kdsPendientes', pending, 'pending');
+    renderKDSCards('kdsPreparando', preparing, 'preparing');
+    renderKDSCards('kdsListos', ready, 'ready');
+}
+
+function renderKDSCards(containerId, orderList, type) {
+    const container = document.getElementById(containerId);
+    if (orderList.length === 0) { container.innerHTML = '<p style="text-align:center;color:#999;padding:40px;">No hay pedidos</p>'; return; }
+    container.innerHTML = orderList.map(o => {
+        const elapsed = Math.floor((new Date() - new Date(o.time)) / 60000);
+        const isUrgent = elapsed > 15 && type === 'pending';
+        return `
+            <div class="kds-card ${isUrgent ? 'urgent' : ''} ${type === 'ready' ? 'ready' : ''}">
+                <div class="kds-header"><div class="kds-table">Mesa ${o.tableId}</div><div class="kds-time">${elapsed} min</div></div>
+                <div class="kds-items">${o.items.map(i => `<div class="kds-item"><div class="kds-item-name">${i.qty}x ${i.name}</div>${i.modifiers.length ? `<div class="kds-item-mods">${i.modifiers.map(m => `+${m.name}`).join(', ')}</div>` : ''}</div>`).join('')}</div>
+                <div class="kds-actions">
+                    ${type === 'pending' ? `<button class="kds-btn kds-btn-start" onclick="startPreparing(${o.id})">👨‍🍳 Empezar</button>` : type === 'preparing' ? `<button class="kds-btn kds-btn-ready" onclick="markReady(${o.id})">✅ Listo</button>` : `<button class="kds-btn" style="background:#747d8c;" onclick="archiveOrder(${o.id})">📦 Archivar</button>`}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function startPreparing(orderId) {
+    const order = orders.find(o => o.id === orderId);
+    if (order) { order.status = 'preparing'; renderKDS(); addNotification('En preparación', `Mesa ${order.tableId} - cocinando`, 'system'); }
+}
+
+function markReady(orderId) {
+    const order = orders.find(o => o.id === orderId);
+    if (order) {
+        order.status = 'ready'; renderKDS();
+        addNotification('¡Pedido listo!', `Mesa ${order.tableId} lista para entregar`, 'order');
+        showAlertSound(`Mesa ${order.tableId} - ¡LISTO!`);
+        const table = tables.find(t => t.id === order.tableId);
+        if (table) { table.status = 'ready'; }
+    }
+}
+
+function archiveOrder(orderId) {
+    const order = orders.find(o => o.id === orderId);
+    if (order) { order.status = 'delivered'; renderKDS(); }
+}
+
+// ==================== ADMIN ====================
+function showTabAdmin(tabName) {
+    document.querySelectorAll('#adminView .tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('#adminView .tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-admin-' + tabName).classList.add('active');
+    event.target.classList.add('active');
+    if (tabName === 'dashboard') renderAdminDashboard();
+    if (tabName === 'menu') renderAdminMenu();
+    if (tabName === 'personal') renderAdminStaff();
+    if (tabName === 'reportes') renderAdminReports();
+}
+
+function renderAdminDashboard() {
+    const todayOrders = orders.filter(o => new Date(o.time).toDateString() === new Date().toDateString());
+    const totalSales = todayOrders.reduce((s, o) => s + o.items.reduce((is, i) => is + (i.price * i.qty), 0), 0);
+    document.getElementById('adminStats').innerHTML = `
+        <div class="stat-card"><div class="stat-value">${todayOrders.length}</div><div class="stat-label">Pedidos Hoy</div></div>
+        <div class="stat-card"><div class="stat-value">$${totalSales.toFixed(2)}</div><div class="stat-label">Ventas Hoy</div></div>
+        <div class="stat-card"><div class="stat-value">${menuItems.filter(m => m.available).length}</div><div class="stat-label">Platillos Activos</div></div>
+        <div class="stat-card"><div class="stat-value">${staff.filter(s => s.active).length}</div><div class="stat-label">Empleados Activos</div></div>
+    `;
+    document.getElementById('adminOrdersToday').innerHTML = todayOrders.length ? todayOrders.map(o => `
+        <div style="padding:10px;border-bottom:1px solid #f0f0f0;">
+            <strong>Mesa ${o.tableId}</strong> - ${o.items.length} items - $${o.items.reduce((s, i) => s + (i.price * i.qty), 0).toFixed(2)}
+            <span style="float:right;color:${o.status === 'delivered' ? '#2ed573' : '#ffa502'};">${o.status === 'delivered' ? '✅ Entregado' : o.status === 'ready' ? 'Listo' : o.status === 'preparing' ? 'Preparando' : 'Pendiente'}</span>
+        </div>
+    `).join('') : '<p style="color:#999;">No hay pedidos hoy</p>';
+}
+
+function renderAdminMenu() {
+    const tbody = document.getElementById('adminMenuTable');
+    tbody.innerHTML = menuItems.map(item => `
+        <tr>
+            <td><strong>${item.name}</strong><br><small style="color:#999;">${item.desc.substring(0, 50)}...</small></td>
+            <td>${item.category}</td>
+            <td>$${item.price.toFixed(2)}</td>
+            <td><button class="toggle-btn ${item.available ? '' : 'inactive'}" onclick="toggleItem(${item.id})">${item.available ? '🟢 Activo' : '⚪ Inactivo'}</button></td>
+            <td><button class="action-btn edit-btn" onclick="editMenuItem(${item.id})">✏️</button><button class="action-btn delete-btn" onclick="deleteMenuItem(${item.id})">🗑️</button></td>
+        </tr>
+    `).join('');
+}
+
+function renderAdminStaff() {
+    const tbody = document.getElementById('adminStaffTable');
+    tbody.innerHTML = staff.map(s => `
+        <tr>
+            <td>${s.name}</td>
+            <td>${s.role === 'mesero' ? '👨‍🍳 Mesero' : s.role === 'cocina' ? '🔥 Cocina' : '⚙️ Admin'}</td>
+            <td>••••${s.pin.slice(-1)}</td>
+            <td><button class="toggle-btn ${s.active ? '' : 'inactive'}" onclick="toggleStaff(${s.id})">${s.active ? '🟢 Activo' : '⚪ Inactivo'}</button></td>
+            <td><button class="action-btn edit-btn" onclick="editStaff(${s.id})">✏️</button><button class="action-btn delete-btn" onclick="deleteStaff(${s.id})">🗑️</button></td>
+        </tr>
+    `).join('');
+}
+
+function renderAdminReports() {
+    const todayOrders = orders.filter(o => new Date(o.time).toDateString() === new Date().toDateString());
+    const salesByCategory = {};
+    todayOrders.forEach(o => { o.items.forEach(i => { const item = menuItems.find(m => m.id === i.itemId); if (item) { salesByCategory[item.category] = (salesByCategory[item.category] || 0) + (i.price * i.qty); } }); });
+    document.getElementById('adminReports').innerHTML = `
+        <h4 style="margin-bottom:15px;">Ventas por Categoría (Hoy)</h4>
+        ${Object.entries(salesByCategory).map(([cat, amount]) => `<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0;"><span>${cat}</span><strong style="color:#667eea;">$${amount.toFixed(2)}</strong></div>`).join('') || '<p style="color:#999;">No hay ventas hoy</p>'}
+        <h4 style="margin:20px 0 15px;">Top Platillos (Hoy)</h4>
+        ${getTopItems().map(i => `<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0;"><span>${i.name}</span><strong style="color:#667eea;">${i.qty} vendidos</strong></div>`).join('') || '<p style="color:#999;">No hay datos</p>'}
+    `;
+}
+
+function getTopItems() {
+    const itemCounts = {};
+    orders.forEach(o => { o.items.forEach(i => { itemCounts[i.name] = (itemCounts[i.name] || 0) + i.qty; }); });
+    return Object.entries(itemCounts).map(([name, qty]) => ({name, qty})).sort((a, b) => b.qty - a.qty).slice(0, 5);
+}
+
+// ==================== MODALS ====================
+function openMenuModal() {
+    editingItemId = null;
+    document.getElementById('menuModalTitle').textContent = 'Agregar Platillo';
+    document.getElementById('menuItemName').value = '';
+    document.getElementById('menuItemDesc').value = '';
+    document.getElementById('menuItemPrice').value = '';
+    document.getElementById('menuItemCategory').value = 'Entradas';
+    document.getElementById('modifiersManager').innerHTML = '<div class="modifier-row"><input type="text" placeholder="Nombre modificador" class="mod-name"><input type="number" placeholder="+$" class="mod-price" step="0.01" style="width:80px;"></div>';
+    document.getElementById('menuModal').classList.add('show');
+}
+
+function editMenuItem(id) {
+    const item = menuItems.find(m => m.id === id);
+    if (!item) return;
+    editingItemId = id;
+    document.getElementById('menuModalTitle').textContent = 'Editar Platillo';
+    document.getElementById('menuItemName').value = item.name;
+    document.getElementById('menuItemDesc').value = item.desc;
+    document.getElementById('menuItemPrice').value = item.price;
+    document.getElementById('menuItemCategory').value = item.category;
+    const modContainer = document.getElementById('modifiersManager');
+    if (item.modifiers.length) {
+        modContainer.innerHTML = item.modifiers.map(m => `<div class="modifier-row"><input type="text" placeholder="Nombre" class="mod-name" value="${m.name}"><input type="number" placeholder="+$" class="mod-price" step="0.01" style="width:80px;" value="${m.price}"></div>`).join('');
+    }
+    document.getElementById('menuModal').classList.add('show');
+}
+
+function addModifierRow() {
+    const container = document.getElementById('modifiersManager');
+    const row = document.createElement('div');
+    row.className = 'modifier-row';
+    row.innerHTML = '<input type="text" placeholder="Nombre modificador" class="mod-name"><input type="number" placeholder="+$" class="mod-price" step="0.01" style="width:80px;">';
+    container.appendChild(row);
+}
+
+function saveMenuItem() {
+    const name = document.getElementById('menuItemName').value;
+    const desc = document.getElementById('menuItemDesc').value;
+    const price = parseFloat(document.getElementById('menuItemPrice').value);
+    const category = document.getElementById('menuItemCategory').value;
+    if (!name || !price) { alert('Nombre y precio son obligatorios'); return; }
+    const modifiers = [];
+    document.querySelectorAll('.modifier-row').forEach(row => {
+        const modName = row.querySelector('.mod-name').value;
+        const modPrice = parseFloat(row.querySelector('.mod-price').value) || 0;
+        if (modName) { modifiers.push({name: modName, price: modPrice}); }
+    });
+    if (editingItemId) {
+        const item = menuItems.find(m => m.id === editingItemId);
+        item.name = name; item.desc = desc; item.price = price; item.category = category; item.modifiers = modifiers;
+    } else {
+        menuItems.push({ id: Math.max(...menuItems.map(m => m.id)) + 1, name, desc, price, category, available: true, modifiers });
+    }
+    closeModal('menuModal'); renderAdminMenu(); renderMenuCategories();
+}
+
+function deleteMenuItem(id) {
+    if (confirm('¿Eliminar este platillo?')) { menuItems = menuItems.filter(m => m.id !== id); renderAdminMenu(); }
+}
+
+function toggleItem(id) {
+    const item = menuItems.find(m => m.id === id);
+    if (item) { item.available = !item.available; renderAdminMenu(); }
+}
+
+function openStaffModal() {
+    editingStaffId = null;
+    document.getElementById('staffModalTitle').textContent = 'Agregar Empleado';
+    document.getElementById('staffName').value = '';
+    document.getElementById('staffRole').value = 'mesero';
+    document.getElementById('staffPin').value = '';
+    document.getElementById('staffModal').classList.add('show');
+}
+
+function editStaff(id) {
+    const s = staff.find(x => x.id === id);
+    if (!s) return;
+    editingStaffId = id;
+    document.getElementById('staffModalTitle').textContent = 'Editar Empleado';
+    document.getElementById('staffName').value = s.name;
+    document.getElementById('staffRole').value = s.role;
+    document.getElementById('staffPin').value = s.pin;
+    document.getElementById('staffModal').classList.add('show');
+}
+
+function saveStaff() {
+    const name = document.getElementById('staffName').value;
+    const role = document.getElementById('staffRole').value;
+    const pin = document.getElementById('staffPin').value;
+    if (!name || !pin || pin.length !== 4) { alert('Nombre y PIN de 4 dígitos son obligatorios'); return; }
+    if (editingStaffId) {
+        const s = staff.find(x => x.id === editingStaffId);
+        s.name = name; s.role = role; s.pin = pin;
+    } else {
+        staff.push({ id: Math.max(...staff.map(s => s.id)) + 1, name, role, pin, active: true });
+    }
+    closeModal('staffModal'); renderAdminStaff();
+}
+
+function deleteStaff(id) {
+    if (confirm('¿Eliminar este empleado?')) { staff = staff.filter(s => s.id !== id); renderAdminStaff(); }
+}
+
+function toggleStaff(id) {
+    const s = staff.find(x => x.id === id);
+    if (s) { s.active = !s.active; renderAdminStaff(); }
+}
+
+function closeModal(modalId) { document.getElementById(modalId).classList.remove('show'); }
+
+// ==================== NOTIFICATIONS ====================
+function addNotification(title, message, type) {
+    notifications.unshift({ id: Date.now(), title, message, type, time: new Date(), read: false });
+    updateNotificationCount();
+}
+
+function updateNotificationCount() {
+    const unread = notifications.filter(n => !n.read).length;
+    document.getElementById('notifCount').textContent = unread;
+    document.getElementById('notifCount').style.display = unread > 0 ? 'flex' : 'none';
+}
+
+function toggleNotifications() {
+    const panel = document.getElementById('notificationPanel');
+    panel.classList.toggle('show');
+    if (panel.classList.contains('show')) {
+        renderNotifications();
+        notifications.forEach(n => n.read = true);
+        updateNotificationCount();
+    }
+}
+
+function renderNotifications() {
+    const list = document.getElementById('notificationList');
+    if (notifications.length === 0) { list.innerHTML = '<p style="padding:20px;text-align:center;color:#999;">Sin notificaciones</p>'; return; }
+    list.innerHTML = notifications.map(n => `
+        <div class="notification-item ${n.read ? '' : 'unread'}">
+            <strong>${n.title}</strong>
+            <div>${n.message}</div>
+            <div class="notification-time">${n.time.toLocaleTimeString()}</div>
+        </div>
+    `).join('');
+}
+
+function clearNotifications() { notifications = []; renderNotifications(); updateNotificationCount(); }
+
+function showAlertSound(message) {
+    const alert = document.getElementById('alertSound');
+    document.getElementById('alertMessage').textContent = message;
+    alert.classList.add('show');
+    setTimeout(() => alert.classList.remove('show'), 4000);
+}
+
+// Close modals on outside click
+window.onclick = function(e) {
+    if (e.target.classList.contains('form-modal')) { e.target.classList.remove('show'); }
+}
+</script>
+</body>
+</html>
